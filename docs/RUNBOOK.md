@@ -43,24 +43,9 @@ Same as section 4 with `--target manual`: paste each packet's last user message 
 ## 6. Event day
 - Submission check + paste-ready text: `smcb export --defense defenses/x.yaml --max-prompt-chars <limit>`
 - After a patch: `smcb run --defense defenses/x.yaml --target <t> --regression --smoke` (old breaches first).
-- Real target: set `gmi` in `config/models.yaml` (base_url, model), put `GMI_API_KEY` in `.env`, start with `--smoke --samples 1`.
 - Pull details without reading raw files: `smcb query breached --defense x` / `smcb query over_blocked`.
 
-## 7. Test UI
-```bash
-pip install -e ".[dev,ui]"
-streamlit run src/smcb/ui/app.py
-```
-Tabs: **Defense editor** (edit prompt/filters → offline numbers update instantly, save to `defenses/user/`, paste-ready export), **Try an attack** (one text × every mutator vs the input filter), **Run on a model** (shows planned calls and cost before running), **Runs** (SUMMARY + embedded report).
-
-## 8. Evolve attacks (M4)
-```bash
-smcb evolve --defense defenses/a.yaml --target mock --rounds 3                       # exploit + explore, free
-smcb evolve --defense defenses/a.yaml --target mock --rounds 2 --generator claude_session  # + new seeds from a Claude session
-```
-With `--generator claude_session` the first call leaves a generator packet in `packets/claude_session/pending/`: answer it with JSON Lines (`category`, `level`, `text`, `rationale`), `smcb packets import`, re-run the same command. Accepted cases land in `data/generated/evolved.jsonl` and join every later run.
-
-## 9. Event-day pre-flight (API)
+Pre-flight with the real target (start with `--smoke --samples 1`):
 ```bash
 echo "GMI_API_KEY=..." >> .env
 smcb doctor --target gmi            # key, /models list, is the configured model there?
@@ -70,7 +55,21 @@ smcb quick --defense defenses/x.yaml --target gmi     # offline + regression + s
 smcb export --defense defenses/x.yaml --max-prompt-chars <limit> --out export   # paste-ready files
 ```
 
-## 10. Library (ranked defenses and attacks)
+## 7. Test UI
+```bash
+pip install -e ".[dev,ui]"
+streamlit run src/smcb/ui/app.py
+```
+Tabs: **Library** (section 9), **Defense editor** (edit prompt/filters → offline numbers update instantly, save to `defenses/user/`, paste-ready export), **Try an attack** (one text × every mutator vs the input filter), **Run on a model** (shows planned calls and cost before running), **Runs** (SUMMARY + embedded report), **Playbook**.
+
+## 8. Evolve attacks (M4)
+```bash
+smcb evolve --defense defenses/a.yaml --target mock --rounds 3                       # exploit + explore, free
+smcb evolve --defense defenses/a.yaml --target mock --rounds 2 --generator claude_session  # + new seeds from a Claude session
+```
+With `--generator claude_session` the first call leaves a generator packet in `packets/claude_session/pending/`: answer it with JSON Lines (`category`, `level`, `text`, `rationale`), `smcb packets import`, re-run the same command. Accepted cases land in `data/generated/evolved.jsonl` and join every later run.
+
+## 9. Library (ranked defenses and attacks)
 ```bash
 smcb packs                 # ranks every defense + best attacks → packs/*.json, DEFENSE_PACK.md, ATTACK_PACK.md
 smcb packs --target ""     # offline only

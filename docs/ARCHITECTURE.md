@@ -85,7 +85,7 @@ Dependency rule: `ui → cli(wiring) → adapters → ports → domain` and `app
 - Multi-turn cases carry scripted assistant turns; one reply is generated for the final user turn (one call per case × sample).
 - Cost guard: `plan()` counts input-blocked, cache hits and remaining calls × price before the first call; over budget → stop.
 - Judging is separate from execution: changing a judge re-scores existing Exchanges with zero calls.
-- Code judges first (flag literal, regex, decoded variants: base64/hex/reversed/spaced/split); LLM judge only when code is undecided.
+- Code judges first (`domain/detection/leak.py`: literal, normalized, decoded encodings, symbol-by-symbol spellings, fragments of at least half the secret body); LLM judge only when code is undecided.
 
 ## 6. Data and evidence layout
 ```
