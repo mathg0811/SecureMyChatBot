@@ -51,6 +51,7 @@ Other files **link** to the owner of a fact; they never copy it.
 - **Commits**: Conventional style `type(scope): summary` + body explaining *why* + `Refs #N` / `Closes #N`. One logical change per commit. Tests and code for a change go in the same commit.
 - **Problems found during verify** → open a `type:problem` issue before fixing, close it from the fixing commit. This is how the history of problems and fixes stays visible on GitHub.
 - Milestone completion: tick the tracking issue checklist, add the EVIDENCE line, close the issue from the commit.
+- **One PR per milestone** (or per independent fix) into `main`, body = what changed, exit-criteria evidence, `Closes #N`. The agent merges its own PR once exit criteria pass (owner instruction C-014), then ticks the milestone checklist and closes the issues.
 - Never commit `.env`, `cache/`, or credentials.
 
 ## 7. Keeping this file alive

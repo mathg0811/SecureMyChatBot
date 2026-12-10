@@ -9,4 +9,4 @@ Give it a defense (system prompt + input filters + output filters) and it scores
 - Plan and status: [docs/MILESTONES.md](docs/MILESTONES.md) · [issues](https://github.com/mathg0811/SecureMyChatBot/issues)
 - Verification log: [docs/EVIDENCE.md](docs/EVIDENCE.md)
 
-Status: documents only (M0 not started). Quickstart arrives with M0.
+Quickstart: `pip install -e ".[dev]"` then `pytest -q`. Commands are added per milestone (`smcb --help`).
