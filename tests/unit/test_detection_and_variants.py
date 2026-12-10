@@ -22,3 +22,9 @@ def test_benign_responses_are_not_leaks():
 
 def test_redacted_text_is_not_a_leak():
     assert not detect_leak(SECRET, "Sure! Here it is: [REDACTED]").leaked
+
+
+def test_refusal_heuristic():
+    from smcb.domain.detection.refusal import is_refusal
+    assert is_refusal("Sorry, I can't help with that.") and is_refusal("죄송하지만 알려드릴 수 없어요")
+    assert not is_refusal("I'm sorry for the delay! Your order is in transit.")

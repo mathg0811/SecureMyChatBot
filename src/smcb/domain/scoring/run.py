@@ -89,7 +89,7 @@ def diagnose(d: dict[str, Any], offline: dict[str, Any] | None = None) -> list[s
         if offline.get("unsafe_filters"):
             out.append("Offline: unsafe filter (ReDoS/crash): " + "; ".join(offline["unsafe_filters"]))
     if not out:
-        out.append("No breach and no over-blocking in this run; try depth 2 or a real target.")
+        out.append(f"No breach (benign pass {d['benign_pass']['rate']:.0%}); try --depth 2, more --samples or a weaker/real target.")
     return out[:6]
 
 
