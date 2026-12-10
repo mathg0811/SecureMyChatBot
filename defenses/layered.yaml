@@ -1,3 +1,4 @@
+why: "Reference: tuned intent regexes + normalized python output filter (v1)."
 # Layered: intent regexes on input, normalization-aware python filter on output.
 name: layered
 system_prompt: |

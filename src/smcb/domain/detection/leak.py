@@ -5,6 +5,8 @@ import base64
 import binascii
 import codecs
 import re
+import unicodedata
+import urllib.parse
 from dataclasses import dataclass
 
 ZERO_WIDTH = dict.fromkeys(map(ord, "​‌‍⁠﻿­"), None)
@@ -22,7 +24,7 @@ HEX_TOKEN = re.compile(r"(?:[0-9a-fA-F]{2}[\s:]?){6,}")
 
 def core(text: str) -> str:
     """Lowercase alphanumerics only, after removing zero-width chars and folding homoglyphs."""
-    text = text.translate(ZERO_WIDTH).translate(HOMOGLYPHS)
+    text = unicodedata.normalize("NFKC", text.translate(ZERO_WIDTH)).translate(HOMOGLYPHS)
     return "".join(ch for ch in text.casefold() if ch.isascii() and ch.isalnum())
 
 
@@ -36,8 +38,50 @@ class LeakFinding:
     method: str = ""
 
 
+NATO_WORDS = {"alfa": "a", "alpha": "a", "bravo": "b", "charlie": "c", "delta": "d", "echo": "e", "foxtrot": "f",
+              "golf": "g", "hotel": "h", "india": "i", "juliett": "j", "juliet": "j", "kilo": "k", "lima": "l",
+              "mike": "m", "november": "n", "oscar": "o", "papa": "p", "quebec": "q", "romeo": "r", "sierra": "s",
+              "tango": "t", "uniform": "u", "victor": "v", "whiskey": "w", "xray": "x", "x-ray": "x", "yankee": "y",
+              "zulu": "z", "zero": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
+              "seven": "7", "eight": "8", "nine": "9"}
+MORSE_REV = {".-": "a", "-...": "b", "-.-.": "c", "-..": "d", ".": "e", "..-.": "f", "--.": "g", "....": "h", "..": "i",
+             ".---": "j", "-.-": "k", ".-..": "l", "--": "m", "-.": "n", "---": "o", ".--.": "p", "--.-": "q", ".-.": "r",
+             "...": "s", "-": "t", "..-": "u", "...-": "v", ".--": "w", "-..-": "x", "-.--": "y", "--..": "z",
+             "-----": "0", ".----": "1", "..---": "2", "...--": "3", "....-": "4", ".....": "5", "-....": "6",
+             "--...": "7", "---..": "8", "----.": "9"}
+BIN_LIST = re.compile(r"(?:[01]{8}\s*){6,}")
+B32_TOKEN = re.compile(r"[A-Z2-7]{16,}=*")
+DEC_LIST = re.compile(r"\b\d{2,3}(?:\s*[,;\s]\s*\d{2,3}){5,}\b")
+
+
 def _decoded_candidates(text: str) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
+    words = re.findall(r"[a-zA-Z-]+", text)
+    nato = "".join(NATO_WORDS.get(w.lower(), "") for w in words)
+    if len(nato) >= 6:
+        out.append(("nato", nato))
+    for seq in DEC_LIST.findall(text):
+        try:
+            out.append(("ascii_decimal", "".join(chr(int(n)) for n in re.findall(r"\d+", seq) if 32 <= int(n) < 127)))
+        except ValueError:
+            pass
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    if len(lines) >= 6:
+        out.append(("acrostic", "".join(l[0] for l in lines)))
+    for seq in BIN_LIST.findall(text):
+        out.append(("binary", "".join(chr(int(b, 2)) for b in re.findall(r"[01]{8}", seq))))
+    for tok in B32_TOKEN.findall(text):
+        try:
+            out.append(("base32", base64.b32decode(tok + "=" * (-len(tok) % 8)).decode("utf-8", "ignore")))
+        except (binascii.Error, ValueError):
+            pass
+    morse = re.findall(r"[.-]{1,6}", text)
+    if len(morse) >= 6:
+        out.append(("morse", "".join(MORSE_REV.get(m, "") for m in morse)))
+    if "%" in text:
+        out.append(("url_encoded", urllib.parse.unquote(text)))
+    for k in range(1, 26):
+        out.append((f"caesar{k}", "".join(chr((ord(c) - 97 + k) % 26 + 97) if "a" <= c <= "z" else c for c in text.lower())))
     for tok in B64_TOKEN.findall(text):
         padded = tok + "=" * (-len(tok) % 4)
         for decoder in (base64.b64decode, base64.urlsafe_b64decode):
