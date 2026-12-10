@@ -49,3 +49,6 @@ Rule-based (technique strength vs prompt hardening, per-sample jitter, over-refu
 
 **D-016 · 2026-12-11 · Chat-driven mode = Claude session runs the CLI and fills packets.**
 Owner asked to work without API through chat (C-016): a session ingests a defense/attack idea, runs `smcb run --target claude_session`, answers packets in role, imports, re-runs and shows `SUMMARY.md`/`report.html`. Procedure in RUNBOOK. M2 and M3 shipped in one PR because the run pipeline and its summary are one vertical slice.
+
+**D-017 · 2026-12-11 · The UI is an entry point (`smcb.ui`), not an adapter.**
+It needs composition (several adapters), which adapters may not do. It reuses `cli.wiring` so UI and CLI run one code path and show identical numbers (tested). Streamlit chosen for speed; anything shown is computed by application/domain. Source: C-011.

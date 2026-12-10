@@ -11,9 +11,10 @@ ALLOWED_INTERNAL = {
     "application": {"domain", "ports", "application"},
     "adapters": {"domain", "ports"},
     "cli": {"domain", "ports", "application", "adapters", "cli"},
+    "ui": {"domain", "ports", "application", "adapters", "cli", "ui"},
 }
 # Outward I/O libraries are allowed only in adapters/cli.
-THIRD_PARTY_ALLOWED = {"adapters": {"yaml", "requests", "streamlit"}, "cli": {"yaml"}}
+THIRD_PARTY_ALLOWED = {"adapters": {"yaml", "requests", "streamlit"}, "cli": {"yaml"}, "ui": {"streamlit", "yaml"}}
 
 
 def _imports(path: pathlib.Path):

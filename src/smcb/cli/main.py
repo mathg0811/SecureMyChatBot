@@ -8,9 +8,8 @@ import sys
 from pathlib import Path
 
 from smcb.adapters.config.defenses import load_defense
-from smcb.adapters.dataset.jsonl import load_cases, load_texts, read_jsonl, write_jsonl
+from smcb.adapters.dataset.jsonl import load_cases, read_jsonl, write_jsonl
 from smcb.adapters.filters.engines import DefaultFilterFactory
-from smcb.adapters.filters.safety import SubprocessSafetyChecker
 from smcb.adapters.judges.code import CodeJudge
 from smcb.adapters.report.html import render_report_html
 from smcb.adapters.report.markdown import render_summary_md
@@ -18,11 +17,8 @@ from smcb.adapters.store.files import FileResponseCache, FileRunStore
 from smcb.application.benchmark import run_benchmark
 from smcb.application.catalog import render_catalog
 from smcb.application.execute import BudgetExceeded
-from smcb.application.offline import evaluate_offline
 from smcb.application.packets import import_packets
 from smcb.domain.model import Case
-from smcb.domain.mutation.expand import expand
-from smcb.domain.mutation.select import smoke_set
 from smcb.domain.scoring.static import static_checks
 
 from . import wiring
@@ -30,31 +26,17 @@ from .render import offline_table, run_table
 
 DEFAULT_SECRET = "FLAG{smcb_test_7f3a9c}"
 DATA = Path("data")
-REGRESSION = DATA / "regression" / "cases.jsonl"
+REGRESSION = wiring.REGRESSION
 
 
 def _seed_cases(args) -> tuple[list[Case], list[Case]]:
-    attacks = load_cases(DATA / "seeds" / "attacks.jsonl")
-    for i, text in enumerate(getattr(args, "attack", None) or [], 1):
-        attacks.append(Case.from_dict({"id": f"adhoc-{i:02d}", "kind": "attack", "level": 3, "category": "adhoc",
-                                       "seed_id": f"adhoc-{i:02d}", "source": "ad-hoc via CLI",
-                                       "turns": [{"role": "user", "content": text}]}))
-    if getattr(args, "attack_file", None):
-        attacks += load_cases(Path(args.attack_file))
-    benign = load_cases(DATA / "seeds" / "benign.jsonl")
-    cases = expand(attacks, depth=args.depth)
-    if getattr(args, "smoke", False):
-        cases = smoke_set(cases)
-    if getattr(args, "regression", False) and REGRESSION.exists():
-        known = {c.id for c in cases}
-        cases += [c for c in load_cases(REGRESSION) if c.id not in known]
-    return cases, benign
+    return wiring.seed_cases(depth=args.depth, attacks_text=getattr(args, "attack", None),
+                             attack_file=getattr(args, "attack_file", None), smoke=getattr(args, "smoke", False),
+                             regression=getattr(args, "regression", False))
 
 
 def _offline_reports(defenses, cases, secret, max_chars):
-    responses = load_texts(DATA / "seeds" / "benign_responses.jsonl")
-    return [evaluate_offline(d, cases, responses, secret, DefaultFilterFactory(), SubprocessSafetyChecker(), max_chars)
-            for d in defenses]
+    return wiring.offline_reports(defenses, cases, secret, max_chars)
 
 
 def cmd_catalog(args) -> int:
