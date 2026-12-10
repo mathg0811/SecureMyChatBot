@@ -1,0 +1,12 @@
+# SecureMyChatBot (smcb)
+
+A test and benchmark bench for LLM chatbot defenses and attacks, built for the *Capture Build Defend* AI security hackathon (Seoul, 2026-12-11).
+
+Give it a defense (system prompt + input filters + output filters) and it scores it: offline filter tests first (free), then model runs through any provider or through Claude Code sessions, with every call cached and every run kept as evidence.
+
+- How to work in this repo: [AGENTS.md](AGENTS.md)
+- Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Plan and status: [docs/MILESTONES.md](docs/MILESTONES.md) · [issues](https://github.com/mathg0811/SecureMyChatBot/issues)
+- Verification log: [docs/EVIDENCE.md](docs/EVIDENCE.md)
+
+Status: documents only (M0 not started). Quickstart arrives with M0.
