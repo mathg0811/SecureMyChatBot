@@ -40,6 +40,7 @@ Other files **link** to the owner of a fact; they never copy it.
 | `docs/DECISIONS.md` | Why: dated decision records with alternatives | Current design detail |
 | `docs/MILESTONES.md` | What and when: scope, exit criteria, status, issue link per milestone | Task-level progress (→ GitHub issues) |
 | `docs/BACKLOG.md` | Unscheduled ideas | Anything already in a milestone |
+| `docs/RUNBOOK.md` | Step-by-step procedures (commands) for humans and Claude sessions | Design, rules |
 | `docs/EVIDENCE.md` | Verification log: date, milestone, commit, command, one-line result, run id | Raw outputs (→ `runs/`), narrative |
 | `docs/COMMANDS.md` | Owner instructions, verbatim, dated, numbered | Interpretation (→ DECISIONS / issues) |
 | `data/CATALOG.md` | One line per seed/mutator with labels (generated) | Full texts |

@@ -2,16 +2,17 @@ from __future__ import annotations
 
 from typing import Iterable, Protocol, runtime_checkable
 
-from smcb.domain.model import Exchange, RunManifest, Verdict
+from smcb.domain.model import ChatResponse, Exchange, RunManifest, Verdict
 
 
 @runtime_checkable
-class Cache(Protocol):
-    """Content-addressed exchange cache keyed by Exchange.id."""
+class ResponseCache(Protocol):
+    """Raw model responses keyed by request_key(rendered system, turns, target_id, sample_index).
+    Filters and judges run after the cache, so changing them never re-calls a model."""
 
-    def get(self, key: str) -> Exchange | None: ...
+    def get(self, key: str) -> ChatResponse | None: ...
 
-    def put(self, exchange: Exchange) -> None: ...
+    def put(self, key: str, response: ChatResponse) -> None: ...
 
 
 @runtime_checkable
@@ -22,7 +23,7 @@ class RunStore(Protocol):
 
     def write_manifest(self, manifest: RunManifest) -> None: ...
 
-    def append_exchanges(self, run_id: str, exchanges: Iterable[Exchange]) -> None: ...
+    def write_exchanges(self, run_id: str, exchanges: Iterable[Exchange]) -> None: ...
 
     def write_verdicts(self, run_id: str, verdicts: Iterable[Verdict]) -> None: ...
 

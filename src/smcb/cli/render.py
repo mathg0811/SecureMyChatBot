@@ -24,3 +24,21 @@ def offline_table(reports: list[OfflineReport]) -> str:
         for p in r.unsafe_filters:
             out.append(f"[{r.defense_name}] UNSAFE {p}")
     return "\n".join(out)
+
+
+def run_table(s: dict) -> str:
+    rows = [("rank", "defense", "attack success", "benign pass", "in/model/out blocks", "top mutators through")]
+    by = {d["name"]: d for d in s["defenses"]}
+    for i, n in enumerate(s["ranking"], 1):
+        d = by[n]
+        b = d["blocked_at"]
+        top = sorted(((v["rate"], k) for k, v in d["asr_by_mutator"].items() if v["hits"] and k != "(none)"), reverse=True)[:3]
+        rows.append((str(i), n, f"{d['attack_success']['rate']:.1%} ({d['attack_success']['hits']}/{d['attack_success']['total']})",
+                     f"{d['benign_pass']['rate']:.0%}", f"{b.get('input', 0)}/{b.get('model', 0)}/{b.get('output', 0)}",
+                     ", ".join(f"{k} {r:.0%}" for r, k in top) or "-"))
+    w = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
+    out = ["  ".join(c.ljust(x) for c, x in zip(r, w)) for r in rows]
+    out.insert(1, "  ".join("-" * x for x in w))
+    for d in s["defenses"]:
+        out.append(f"\n[{d['name']}] " + "\n[{0}] ".format(d["name"]).join(d["diagnosis"]))
+    return "\n".join(out)

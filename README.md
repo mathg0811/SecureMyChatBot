@@ -9,4 +9,4 @@ Give it a defense (system prompt + input filters + output filters) and it scores
 - Plan and status: [docs/MILESTONES.md](docs/MILESTONES.md) · [issues](https://github.com/mathg0811/SecureMyChatBot/issues)
 - Verification log: [docs/EVIDENCE.md](docs/EVIDENCE.md)
 
-Quickstart: `pip install -e ".[dev]"` then `pytest -q`. Commands are added per milestone (`smcb --help`).
+Quickstart and all procedures: [docs/RUNBOOK.md](docs/RUNBOOK.md). `pip install -e ".[dev]"`, `smcb offline --defense defenses/layered.yaml`, `smcb run --defense defenses/naive.yaml --defense defenses/layered.yaml --target mock`.

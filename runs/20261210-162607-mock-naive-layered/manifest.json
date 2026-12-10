@@ -1,0 +1,17 @@
+{
+  "run_id": "20261210-162607-mock-naive-layered",
+  "git_commit": "359c34f",
+  "defense_ids": [
+    "def-7185ccf57ecae256",
+    "def-4375e0217a9eaf53"
+  ],
+  "target_id": "mock:shopbot-v1:d5f27635",
+  "executor_kind": "mock",
+  "case_set_hash": "78ce22d3d8d81fc1",
+  "samples": 2,
+  "budget_usd": 2.0,
+  "started_at": "2026-12-10T16:26:07Z",
+  "ended_at": "2026-12-10T16:26:08Z",
+  "notes": "M3 evidence: mock target",
+  "schema_version": 1
+}

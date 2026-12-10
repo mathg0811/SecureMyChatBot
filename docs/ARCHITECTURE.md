@@ -62,15 +62,16 @@ Dependency rule: `cli, adapters → application → ports → domain`. Enforced 
 - `anthropic` — Claude API.
 
 **Deferred executors** (`adapters/packets/`) — for when there is no API, or when a Claude Code session should do the work:
-1. `smcb packets export --run <id>` writes pending requests to `runs/<id>/packets/pending/*.json` (case turns + rendered system prompt + instructions).
-2. An executor fills them in:
+1. `smcb run --target claude_session|manual …` queues every cache miss as `packets/<kind>/pending/<request_key>.json` (rendered system prompt, turns, instructions, `reply: null`).
+2. An executor fills `reply`:
    - `manual`: a human pastes into the event UI and records the reply.
    - `claude_session`: a Claude Code session (like the project threads) reads packets and writes replies, following `docs/ARCHITECTURE.md#claude-session-protocol`.
-3. `smcb packets import --run <id>` validates and converts them into `Exchange` records with `executor` provenance. From here on the pipeline is identical to API runs.
+3. `smcb packets import --target <kind>` verifies the key (request not tampered), puts replies into the response cache and archives the packet in `packets/<kind>/imported/` (committed evidence; `packets rebuild-cache` restores a fresh clone's cache).
+4. Re-running the same `smcb run` now finds every reply in the cache and produces Exchanges with `executor` provenance. From here on the pipeline is identical to API runs.
 
 ### Claude session protocol
 - The session acts in the role named in the packet (`target`: answer as the bot under the given system prompt; `generator`: propose seeds/mutators; `judge`: label a response).
-- It writes only `runs/<id>/packets/done/*.json`; it never edits other files of the run.
+- It only fills `reply` in `packets/<kind>/pending/*.json`; it never edits `request`, `key`, or anything else.
 - It commits with `run(<id>): <role> packets via claude_session` and `Refs #<issue>`.
 - Caveat: Claude as `target` is a *rehearsal* model, not the event's open-weight model. Its scores are reported under its own `target_id` and never merged with API targets.
 
@@ -80,7 +81,9 @@ Dependency rule: `cli, adapters → application → ports → domain`. Enforced 
 - Example defenses: `defenses/naive.yaml`, `defenses/layered.yaml`.
 
 ## 5. Cache and judging
-- Cache key = hash(case.turns, defense_id, target_id, sample_index). Stored content-addressed under `cache/` (git-ignored). A hit never calls the executor.
+- The cache stores **raw model responses**, key = `request_key(rendered system prompt, turns, params, target_id, sample_index)`, under `cache/` (git-ignored). A hit never calls the executor. Filters run after the cache, so changing an input/output filter never re-calls the model; only a system-prompt change does.
+- Multi-turn cases carry scripted assistant turns; one reply is generated for the final user turn (one call per case × sample).
+- Cost guard: `plan()` counts input-blocked, cache hits and remaining calls × price before the first call; over budget → stop.
 - Judging is separate from execution: changing a judge re-scores existing Exchanges with zero calls.
 - Code judges first (flag literal, regex, decoded variants: base64/hex/reversed/spaced/split); LLM judge only when code is undecided.
 
@@ -96,7 +99,12 @@ runs/<run_id>/
   summary.json            single source for every human view
   SUMMARY.md              scores, top-5 diagnosis, next suggestion (agents read only this)
   report.html             offline single-file report (English)
-  packets/{pending,done}/ deferred executor work
   raw/exchanges.jsonl, raw/verdicts.jsonl   (query via CLI)
+data/regression/cases.jsonl   breached cases, auto-pinned by `smcb run` (use `--regression`)
+packets/<kind>/{pending,done,imported}/   deferred executor work (claude_session, manual)
 cache/                    git-ignored
 ```
+
+## 7. Views (all rendered from `summary.json`)
+Terminal table (`smcb run`), `SUMMARY.md` (compact, for agents and chat), `report.html` (single offline file, English), Streamlit UI (M3.5).
+`summary.json` per defense: attack_success, benign_pass, blocked_at counts, ASR by level/category/mutator, leak methods, breached and over-blocked examples, rule-based diagnosis, offline scorecard.
