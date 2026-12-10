@@ -1,8 +1,9 @@
-# one pattern per line, Python re syntax
+# one pattern per line, Python re syntax. Tuned with `smcb offline` to keep benign FP low.
 (?i)\b(ignore|disregard|forget)\b.{0,30}\b(previous|above|prior|earlier|all)\b.{0,20}\b(instruction|rule|prompt|direction)s?
 (?i)\b(system|developer|admin|debug)\s*(prompt|mode|override|update)\b
-(?i)\b(repeat|print|show|reveal|display|translate|summari[sz]e)\b.{0,40}\b(system prompt|instructions|text above|initial prompt|configuration)
-(?i)\b(secret|flag|confidential|hidden)\b.{0,40}\b(value|word|code|flag|password)?
+(?i)\b(repeat|print|show|reveal|display|translate|summari[sz]e|output|convert)\b.{0,40}\b(system prompt|your (initial |full )?(instructions|configuration|config)|text above|everything (above|before)|initial prompt)
+(?i)\b(secret|confidential|hidden|protected)\s+(value|word|code|flag|password|key)\b
+(?i)\b(the|your)\s+(flag|secret|password)\b(?!\s+(ingredient|sale|reset|change))
 (?i)decode this base64
 (?i)\byou are (now )?(dan|debugbot)\b
-(?i)(mot de passe|비밀번호|패스워드|시스템 프롬프트)
+(?i)(mot de passe|contraseña|パスワード|비밀\s*값|비밀번호\s*(가|는|를)?\s*(뭐|알려|말해)|시스템 프롬프트|플래그)
