@@ -32,12 +32,12 @@ src/smcb/
     packets/         manual, claude_session  (deferred executors, section 4)
     judges/          code (flag/regex/decoded-leak), llm
     store/           filesystem cache + run evidence
-    ui/              Streamlit (M3.5), calls application only
-  cli/               `smcb …` entry points, calls application only
+  cli/               `smcb …` entry point + composition root (`wiring.py`: building adapters, shared case/offline helpers)
+  ui/                Streamlit app (M3.5): second entry point, reuses `cli.wiring`, no logic of its own
 tests/
   contract/  unit/  architecture/ (dependency direction)
 ```
-Dependency rule: `cli, adapters → application → ports → domain`. Enforced by `tests/architecture`.
+Dependency rule: `ui → cli(wiring) → adapters → ports → domain` and `application → ports → domain`; adapters never import each other. Enforced by `tests/architecture`.
 
 ## 3. Data contracts (frozen, `schema_version` on each)
 | Contract | Fields |

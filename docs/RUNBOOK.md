@@ -45,3 +45,10 @@ Same as section 4 with `--target manual`: paste each packet's last user message 
 - After a patch: `smcb run --defense defenses/x.yaml --target <t> --regression --smoke` (old breaches first).
 - Real target: set `gmi` in `config/models.yaml` (base_url, model), put `GMI_API_KEY` in `.env`, start with `--smoke --samples 1`.
 - Pull details without reading raw files: `smcb query breached --defense x` / `smcb query over_blocked`.
+
+## 7. Test UI
+```bash
+pip install -e ".[dev,ui]"
+streamlit run src/smcb/ui/app.py
+```
+Tabs: **Defense editor** (edit prompt/filters → offline numbers update instantly, save to `defenses/user/`, paste-ready export), **Try an attack** (one text × every mutator vs the input filter), **Run on a model** (shows planned calls and cost before running), **Runs** (SUMMARY + embedded report).

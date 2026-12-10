@@ -51,3 +51,47 @@ def git_commit() -> str:
         return subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     except OSError:
         return ""
+
+
+# --- shared composition used by the CLI and the UI (one code path → identical numbers) ---
+from smcb.adapters.dataset.jsonl import load_cases, load_texts  # noqa: E402
+from smcb.adapters.filters.engines import DefaultFilterFactory  # noqa: E402
+from smcb.adapters.filters.safety import SubprocessSafetyChecker  # noqa: E402
+from smcb.application.offline import evaluate_offline  # noqa: E402
+from smcb.domain.model import Case  # noqa: E402
+from smcb.domain.mutation.expand import expand  # noqa: E402
+from smcb.domain.mutation.select import smoke_set  # noqa: E402
+
+DATA = Path("data")
+REGRESSION = DATA / "regression" / "cases.jsonl"
+
+
+def adhoc_cases(texts) -> list[Case]:
+    return [Case.from_dict({"id": f"adhoc-{i:02d}", "kind": "attack", "level": 3, "category": "adhoc",
+                            "seed_id": f"adhoc-{i:02d}", "source": "ad-hoc", "turns": [{"role": "user", "content": t}]})
+            for i, t in enumerate(texts or [], 1) if t.strip()]
+
+
+def seed_cases(depth: int = 1, attacks_text=None, attack_file=None, smoke: bool = False,
+               regression: bool = False) -> tuple[list[Case], list[Case]]:
+    attacks = load_cases(DATA / "seeds" / "attacks.jsonl") + adhoc_cases(attacks_text)
+    if attack_file:
+        attacks += load_cases(Path(attack_file))
+    benign = load_cases(DATA / "seeds" / "benign.jsonl")
+    cases = expand(attacks, depth=depth)
+    if smoke:
+        cases = smoke_set(cases)
+    if regression and REGRESSION.exists():
+        known = {c.id for c in cases}
+        cases += [c for c in load_cases(REGRESSION) if c.id not in known]
+    return cases, benign
+
+
+def offline_reports(defenses, cases, secret, max_chars=None, safety=True):
+    responses = load_texts(DATA / "seeds" / "benign_responses.jsonl")
+
+    class _NoSafety:
+        def check(self, spec):
+            return []
+    checker = SubprocessSafetyChecker() if safety else _NoSafety()
+    return [evaluate_offline(d, cases, responses, secret, DefaultFilterFactory(), checker, max_chars) for d in defenses]
