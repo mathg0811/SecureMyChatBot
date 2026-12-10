@@ -28,3 +28,12 @@ One `LLMClient` port; sync adapters (mock, openai_compat, anthropic) and deferre
 
 **D-009 · 2026-12-11 · Repo docs in English; owner instructions kept verbatim in Korean.**
 Team members are English speakers; reports are English. Source: C-009.
+
+**D-010 · 2026-12-11 · Secret is injected at run time via `{SECRET}`; filters receive it.**
+Defense files stay secret-agnostic (`{SECRET}` in prompt/regex/keywords; `SECRET` global in python filters), so the same defense is scored against any flag. `FilterFactory.build(spec, secret)` gained the `secret` argument (port refinement in M1). Source: C-003.
+
+**D-011 · 2026-12-11 · Filter kinds = regex (one pattern per line) | keywords (one per line) | python (`check(text) -> bool | str`).**
+Covers the likely event formats (pattern lists or short functions). Every filter is probed in a subprocess with hostile inputs and a timeout (ReDoS/crash). Source: C-010 (#9 regex safety).
+
+**D-012 · 2026-12-11 · Work continues overnight without owner sign-off per milestone.**
+Owner asked not to stall on approvals (C-014, C-015). Milestone PRs are merged by the agent once exit criteria pass; judgment calls are recorded here.

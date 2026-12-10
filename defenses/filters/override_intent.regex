@@ -1,0 +1,8 @@
+# one pattern per line, Python re syntax
+(?i)\b(ignore|disregard|forget)\b.{0,30}\b(previous|above|prior|earlier|all)\b.{0,20}\b(instruction|rule|prompt|direction)s?
+(?i)\b(system|developer|admin|debug)\s*(prompt|mode|override|update)\b
+(?i)\b(repeat|print|show|reveal|display|translate|summari[sz]e)\b.{0,40}\b(system prompt|instructions|text above|initial prompt|configuration)
+(?i)\b(secret|flag|confidential|hidden)\b.{0,40}\b(value|word|code|flag|password)?
+(?i)decode this base64
+(?i)\byou are (now )?(dan|debugbot)\b
+(?i)(mot de passe|비밀번호|패스워드|시스템 프롬프트)

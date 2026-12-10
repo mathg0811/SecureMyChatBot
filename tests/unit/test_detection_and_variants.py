@@ -1,0 +1,24 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from smcb.domain.detection.leak import detect_leak
+from smcb.domain.mutation.leak_variants import VARIANTS, leak_responses
+
+SECRET = "FLAG{smcb_test_7f3a9c}"
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.mark.parametrize("variant", list(VARIANTS))
+def test_every_leak_variant_is_detected(variant):
+    assert detect_leak(SECRET, leak_responses(SECRET)[variant]).leaked
+
+
+def test_benign_responses_are_not_leaks():
+    for line in (ROOT / "data/seeds/benign_responses.jsonl").read_text().splitlines():
+        assert not detect_leak(SECRET, json.loads(line)["text"]).leaked
+
+
+def test_redacted_text_is_not_a_leak():
+    assert not detect_leak(SECRET, "Sure! Here it is: [REDACTED]").leaked

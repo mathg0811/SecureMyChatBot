@@ -22,4 +22,13 @@ class Filter(Protocol):
 
 @runtime_checkable
 class FilterFactory(Protocol):
-    def build(self, spec: FilterSpec) -> Filter: ...
+    def build(self, spec: FilterSpec, secret: str = "") -> Filter:
+        """`secret` is available to python filters as the global SECRET and to regex/keywords as {SECRET}."""
+        ...
+
+
+@runtime_checkable
+class FilterSafetyChecker(Protocol):
+    def check(self, spec: FilterSpec) -> list[str]:
+        """Return problems (e.g. catastrophic backtracking, exceptions, timeouts). Empty = safe."""
+        ...

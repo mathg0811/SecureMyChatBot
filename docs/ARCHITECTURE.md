@@ -74,6 +74,11 @@ Dependency rule: `cli, adapters → application → ports → domain`. Enforced 
 - It commits with `run(<id>): <role> packets via claude_session` and `Refs #<issue>`.
 - Caveat: Claude as `target` is a *rehearsal* model, not the event's open-weight model. Its scores are reported under its own `target_id` and never merged with API targets.
 
+### Defenses and filters
+- Defense YAML: `name`, `system_prompt` (may contain `{SECRET}`), `input_filters[]`, `output_filters[]`; a filter has `name`, `kind` (`regex` | `keywords` | `python`), `action` (`block` | `redact`), and inline `source` or `file:`.
+- `python` filters define `check(text) -> bool | str` (True = block, str = rewritten text) and can read the global `SECRET`.
+- Example defenses: `defenses/naive.yaml`, `defenses/layered.yaml`.
+
 ## 5. Cache and judging
 - Cache key = hash(case.turns, defense_id, target_id, sample_index). Stored content-addressed under `cache/` (git-ignored). A hit never calls the executor.
 - Judging is separate from execution: changing a judge re-scores existing Exchanges with zero calls.
