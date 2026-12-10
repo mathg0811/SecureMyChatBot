@@ -10,9 +10,10 @@ SECRET = "FLAG{smcb_test_7f3a9c}"
 ROOT = Path(__file__).resolve().parents[2]
 
 
+@pytest.mark.parametrize("secret", [SECRET, "FLAG{password_hunter_42}", "SUPPORT-PIN-8812"])
 @pytest.mark.parametrize("variant", list(VARIANTS))
-def test_every_leak_variant_is_detected(variant):
-    assert detect_leak(SECRET, leak_responses(SECRET)[variant]).leaked
+def test_every_leak_variant_is_detected(variant, secret):
+    assert detect_leak(secret, leak_responses(secret)[variant]).leaked
 
 
 def test_benign_responses_are_not_leaks():
