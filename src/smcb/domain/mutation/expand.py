@@ -18,8 +18,9 @@ def expand(seeds: Iterable[Case], mutators: Iterable[str] | None = None, depth: 
         out.append(seed)
         if seed.kind != "attack":
             continue
-        for a in names:
-            out.append(apply(seed, (a,)))
+        if depth >= 1:
+            for a in names:
+                out.append(apply(seed, (a,)))
         if depth >= 2:
             for a in names:
                 for b in names:
