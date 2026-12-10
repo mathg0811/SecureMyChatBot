@@ -172,6 +172,50 @@ def cmd_evolve(args) -> int:
     return 0
 
 
+def cmd_packs(args) -> int:
+    """Rank all defenses into packs/defense_pack.{json,md} and best attacks into packs/attack_pack.{json,md}."""
+    import yaml
+
+    from smcb.adapters.report.packs_md import render_attack_pack, render_defense_pack
+    from smcb.domain.scoring.packs import rank_attacks, rank_defenses
+
+    paths = sorted({*Path("defenses").glob("*.yaml"), *Path("defenses/pack").glob("*.yaml"), *Path("defenses/user").glob("*.yaml")})
+    defenses = [load_defense(p) for p in paths]
+    meta = {}
+    for p, d in zip(paths, defenses):
+        raw = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        meta[d.name] = {"why": raw.get("why", ""), "path": str(p), "prompt_chars": len(d.system_prompt)}
+    attacks, benign = wiring.seed_cases(depth=args.depth)
+    reports = wiring.offline_reports(defenses, attacks + benign, args.secret, safety=True)
+    run = None
+    if args.target:
+        wiring.load_env()
+        client, price = wiring.build_client(args.target)
+        smoke, _ = wiring.seed_cases(depth=1, smoke=True)
+        res = run_benchmark(label=f"packs-{args.target}", cases=smoke + benign, defenses=defenses, samples=1,
+                            secret=args.secret, client=client, cache=FileResponseCache(Path("cache")),
+                            factory=DefaultFilterFactory(), judge=CodeJudge(), store=FileRunStore(Path("runs")),
+                            git_commit=wiring.git_commit(), budget_usd=args.budget, price_per_call_usd=price,
+                            notes="defense pack ranking")
+        run = res.summary
+        FileRunStore(Path("runs")).write_text(res.run_id, "SUMMARY.md", render_summary_md(run))
+        if res.pending:
+            print(f"PENDING {res.pending} packets for {args.target}; model column uses what is answered so far")
+    rows = rank_defenses(reports, meta, run)
+    pack = rank_attacks(attacks, reports, top=args.top)
+    out = Path("packs")
+    out.mkdir(exist_ok=True)
+    (out / "defense_pack.json").write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
+    (out / "attack_pack.json").write_text(json.dumps(pack, indent=2, ensure_ascii=False), encoding="utf-8")
+    (out / "DEFENSE_PACK.md").write_text(render_defense_pack(rows), encoding="utf-8")
+    (out / "ATTACK_PACK.md").write_text(render_attack_pack(pack), encoding="utf-8")
+    for r in rows:
+        print(f"{r['rank']}. {r['name']:<16} leak {r['leak_catch']:.0%}  FP {r['benign_fp']:.0%}  block {r['input_block']:.0%}  "
+              f"chars {r['prompt_chars']}")
+    print(f"wrote packs/ (defenses {len(rows)}, attacks {len(pack['attacks'])})")
+    return 0
+
+
 def cmd_packets(args) -> int:
     store = wiring.packet_store(args.target)
     cache = FileResponseCache(Path("cache"))
@@ -313,6 +357,14 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument("--secret", default=DEFAULT_SECRET)
     v.add_argument("--budget", type=float, default=None)
     v.set_defaults(func=cmd_evolve)
+
+    pk = sub.add_parser("packs", help="rank all defenses + best attacks into packs/ (library for UI and event day)")
+    pk.add_argument("--secret", default=DEFAULT_SECRET)
+    pk.add_argument("--depth", type=int, default=1, choices=[0, 1, 2])
+    pk.add_argument("--target", default="mock", help="model column target ('' to skip)")
+    pk.add_argument("--budget", type=float, default=1.0)
+    pk.add_argument("--top", type=int, default=40)
+    pk.set_defaults(func=cmd_packs)
 
     k = sub.add_parser("packets", help="deferred executor work packets")
     k.add_argument("action", choices=["status", "import", "rebuild-cache"])

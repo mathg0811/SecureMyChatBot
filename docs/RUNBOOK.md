@@ -69,3 +69,10 @@ smcb doctor --target gmi --ping     # one tiny call, shows latency and cost
 smcb quick --defense defenses/x.yaml --target gmi     # offline + regression + smoke
 smcb export --defense defenses/x.yaml --max-prompt-chars <limit> --out export   # paste-ready files
 ```
+
+## 10. Library (ranked defenses and attacks)
+```bash
+smcb packs                 # ranks every defense + best attacks → packs/*.json, DEFENSE_PACK.md, ATTACK_PACK.md
+smcb packs --target ""     # offline only
+```
+In the UI, the **Library** tab shows the same packs: copy a prompt/filter with the copy icon, or "Load into editor" to tweak it. Add your own defense as `defenses/user/<name>.yaml` (optional `why:` line) and re-run `smcb packs`.

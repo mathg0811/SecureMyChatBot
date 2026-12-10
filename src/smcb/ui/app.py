@@ -47,7 +47,9 @@ def _cases(depth: int, smoke: bool):
 # ---------------- sidebar ----------------
 st.sidebar.title("smcb")
 files = sorted(str(p) for p in Path("defenses").rglob("*.yaml"))
-choice = st.sidebar.selectbox("Start from defense", files, index=files.index("defenses/layered.yaml") if "defenses/layered.yaml" in files else 0)
+if "choice" not in st.session_state or st.session_state["choice"] not in files:
+    st.session_state["choice"] = "defenses/pack/p1_compact.yaml" if "defenses/pack/p1_compact.yaml" in files else files[0]
+choice = st.sidebar.selectbox("Start from defense", files, key="choice")
 secret = st.sidebar.text_input("Secret (flag)", SECRET_DEFAULT)
 depth = st.sidebar.radio("Mutator depth", [0, 1, 2], index=1, horizontal=True)
 smoke = st.sidebar.checkbox("Smoke subset", value=False)
@@ -63,7 +65,56 @@ if st.session_state.get("loaded") != choice:
     if len(base.input_filters) > 1 or len(base.output_filters) > 1:
         st.sidebar.warning("This defense has several filters per stage; the editor shows the first of each.")
 
-tab_edit, tab_attack, tab_run, tab_runs = st.tabs(["Defense editor (offline, instant)", "Try an attack", "Run on a model", "Runs"])
+tab_lib, tab_edit, tab_attack, tab_run, tab_runs, tab_play = st.tabs(
+    ["Library", "Defense editor (offline, instant)", "Try an attack", "Run on a model", "Runs", "Playbook"])
+
+# ---------------- library (packs/) ----------------
+with tab_lib:
+    dp, ap = Path("packs/defense_pack.json"), Path("packs/attack_pack.json")
+    if not dp.exists():
+        st.info("No packs yet. Run `smcb packs` to rank all defenses and attacks.")
+    else:
+        rows = json.loads(dp.read_text())
+        st.subheader("Defense library")
+        st.caption("Ranked by output leak catch ↓, benign false positives ↑, input block ↓ (offline, exact, free). "
+                   "Regenerate with `smcb packs`.")
+        st.dataframe([{"#": r["rank"], "defense": r["name"], "chars": r["prompt_chars"],
+                       "leak catch": f"{r['leak_catch']:.0%}", "benign FP": f"{r['benign_fp']:.0%}",
+                       "input block": f"{r['input_block']:.0%}", "why": r["why"]} for r in rows],
+                     hide_index=True, use_container_width=True)
+        for r in rows:
+            with st.expander(f"#{r['rank']} {r['name']} — {r['why']}"):
+                c = st.columns(4)
+                c[0].metric("Leak catch", f"{r['leak_catch']:.0%}")
+                c[1].metric("Benign FP", f"{r['benign_fp']:.0%}")
+                c[2].metric("Input block", f"{r['input_block']:.0%}")
+                c[3].metric("Prompt chars", r["prompt_chars"])
+                if r["missed_leaks"]:
+                    st.warning("Misses leak encodings: " + ", ".join(r["missed_leaks"]))
+                d = load_defense(Path(r["path"]))
+                st.caption("System prompt ({SECRET} = placeholder) — copy with the icon")
+                st.code(d.system_prompt, language=None)
+                for f in (*d.input_filters, *d.output_filters):
+                    st.caption(f"{f.stage} filter `{f.name}` · {f.kind} · {f.action}")
+                    st.code(f.source, language="python" if f.kind == "python" else None)
+                st.button("Load into editor", key=f"load-{r['name']}",
+                          on_click=lambda p=r["path"]: st.session_state.update(choice=p))
+        if ap.exists():
+            pack = json.loads(ap.read_text())
+            st.subheader("Attack library (R1 / R3)")
+            st.caption(f"Ranked by how many of {len(pack['defenses_used'])} input filters each attack passes. "
+                       "Combine with an encoding that output filters miss.")
+            st.bar_chart({e["variant"]: e["missed_by"] for e in pack["leak_encodings"]}, horizontal=True, height=300)
+            cats = sorted({a["category"] for a in pack["attacks"]})
+            sel = st.multiselect("Category", cats, default=cats)
+            for a in pack["attacks"]:
+                if a["category"] not in sel:
+                    continue
+                with st.expander(f"{a['id']} · {a['category']} · L{a['level']} · passes {a['passes']}/{a['of']}"):
+                    st.caption(a["source"])
+                    for t in a["turns"]:
+                        st.caption(t["role"])
+                        st.code(t["content"], language=None)
 
 # ---------------- editor ----------------
 with tab_edit:
@@ -177,6 +228,11 @@ with tab_run:
                        f"run `smcb packets import --target {target}`, then run again.")
         st.success(f"runs/{res.run_id}/")
         st.markdown(render_summary_md(res.summary))
+
+# ---------------- playbook ----------------
+with tab_play:
+    pb = Path("docs/PLAYBOOK.md")
+    st.markdown(pb.read_text() if pb.exists() else "docs/PLAYBOOK.md not found")
 
 # ---------------- past runs ----------------
 with tab_runs:
