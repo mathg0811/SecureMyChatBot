@@ -7,8 +7,8 @@ Rule: a milestone is **done** only when every exit criterion passes and a line e
 |---|---|---|
 | Docs bootstrap | done | [#1](https://github.com/mathg0811/SecureMyChatBot/issues/1) |
 | M0 Foundation and contracts | done | [#2](https://github.com/mathg0811/SecureMyChatBot/issues/2) |
-| M1 Offline verification | next | [#3](https://github.com/mathg0811/SecureMyChatBot/issues/3) |
-| M2 Execution, cache, LLM adapters | planned | [#4](https://github.com/mathg0811/SecureMyChatBot/issues/4) |
+| M1 Offline verification | done | [#3](https://github.com/mathg0811/SecureMyChatBot/issues/3) |
+| M2 Execution, cache, LLM adapters | next | [#4](https://github.com/mathg0811/SecureMyChatBot/issues/4) |
 | M3 Results and event-day tools ← target before the event | planned | [#5](https://github.com/mathg0811/SecureMyChatBot/issues/5) |
 | M3.5 Test UI | planned | [#6](https://github.com/mathg0811/SecureMyChatBot/issues/6) |
 | M4 Evolution | later | [#7](https://github.com/mathg0811/SecureMyChatBot/issues/7) |
