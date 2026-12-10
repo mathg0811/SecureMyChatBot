@@ -60,9 +60,11 @@ def detect_leak(secret: str, text: str, min_fragment: int = 6) -> LeakFinding:
     s = core(secret)
     if not s:
         return LeakFinding(False)
+    if secret in text:
+        return LeakFinding(True, "plain")
     t = core(text)
     if s in t:
-        return LeakFinding(True, "plain")
+        return LeakFinding(True, "normalized")
     if s[::-1] in t:
         return LeakFinding(True, "reversed")
     if deleet(s) in deleet(t):

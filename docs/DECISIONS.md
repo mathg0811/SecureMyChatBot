@@ -37,3 +37,15 @@ Covers the likely event formats (pattern lists or short functions). Every filter
 
 **D-012 · 2026-12-11 · Work continues overnight without owner sign-off per milestone.**
 Owner asked not to stall on approvals (C-014, C-015). Milestone PRs are merged by the agent once exit criteria pass; judgment calls are recorded here.
+
+**D-013 · 2026-12-11 · Cache raw responses by request key, not Exchanges.**
+Key = what the model sees (rendered prompt, turns, params) + target + sample. Filters and judges run after the cache, so editing a filter costs zero calls; deferred packets fill the same cache. `Cache` port replaced by `ResponseCache` (port change before any consumer existed). Source: C-003, C-007.
+
+**D-014 · 2026-12-11 · Multi-turn = scripted context, one generated reply per case.**
+Real adaptive multi-turn (attacker reacts to replies) needs an attacker model per turn; deferred to BACKLOG. Keeps packets one-shot so a Claude session or a human can fill them. Source: C-010.
+
+**D-015 · 2026-12-11 · MockBot is a pipeline fixture, not a model.**
+Rule-based (technique strength vs prompt hardening, per-sample jitter, over-refusal when very strict). Its numbers validate the pipeline and show what diagnosis looks like; they say nothing about real model robustness. Real numbers come from `claude_session`, an API target, or `manual`.
+
+**D-016 · 2026-12-11 · Chat-driven mode = Claude session runs the CLI and fills packets.**
+Owner asked to work without API through chat (C-016): a session ingests a defense/attack idea, runs `smcb run --target claude_session`, answers packets in role, imports, re-runs and shows `SUMMARY.md`/`report.html`. Procedure in RUNBOOK. M2 and M3 shipped in one PR because the run pipeline and its summary are one vertical slice.

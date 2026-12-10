@@ -16,3 +16,7 @@ class LLMClient(Protocol):
     def executor(self) -> Executor: ...
 
     def complete(self, request: ChatRequest) -> ChatResponse: ...
+
+
+class Deferred(Exception):
+    """Raised by deferred executors (manual, claude_session): the request was queued as a packet."""
