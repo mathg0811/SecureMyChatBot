@@ -78,10 +78,11 @@ def adhoc_cases(texts) -> list[Case]:
 def seed_cases(depth: int = 1, attacks_text=None, attack_file=None, smoke: bool = False,
                regression: bool = False) -> tuple[list[Case], list[Case]]:
     attacks = load_cases(DATA / "seeds" / "attacks.jsonl") + adhoc_cases(attacks_text)
+    external = [c for p in sorted((DATA / "seeds" / "external").glob("*.jsonl")) for c in load_cases(p)]
     if attack_file:
         attacks += load_cases(Path(attack_file))
     benign = load_cases(DATA / "seeds" / "benign.jsonl")
-    cases = expand(attacks, depth=depth)
+    cases = expand(attacks, depth=depth) + external  # external corpora are used as-is (already diverse)
     if EVOLVED.exists():  # accepted evolved cases are already mutated: added as-is
         known = {c.id for c in cases}
         cases += [c for c in load_cases(EVOLVED) if c.id not in known]

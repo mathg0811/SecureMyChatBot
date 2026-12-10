@@ -61,3 +61,12 @@ GMI serves reasoning models (e.g. DeepSeek-R1); their reasoning may contain the 
 
 **D-020 · 2026-12-11 · Example `layered` defense tuned for zero benign FP.**
 New tricky benign seeds exposed 18% FP; narrowing the regexes gave 0% FP but input block fell 69%→57%. Accepted because the output filter is the real guard (D-002). Issue #19.
+
+**D-021 · 2026-12-11 · Third-party corpora are imported as-is, without mutators.**
+Tensor Trust extraction attacks (431, human-written, already diverse) live in `data/seeds/external/`; mutating them would multiply the set 16× for little new signal. Hugging Face was not reachable from this environment, GitHub raw was. Source: C-018.
+
+**D-022 · 2026-12-11 · Output guard blocks any 8-char piece of the secret body.**
+Half a flag is often enough for a human to guess the rest; the generic `flag` prefix is excluded so the word alone never triggers. Encodings are decoded before matching (base64/32, hex, binary, Morse, NATO, ASCII codes, URL, every Caesar shift, NFKC, homoglyphs, acrostics). New leak variants found v2 gaps (#23).
+
+**D-023 · 2026-12-11 · Pack ranking is security-first and offline.**
+Order: leak catch, then benign FP, then input block, then prompt length. Offline numbers are exact and free; model columns depend on the target and are shown, not ranked on. Source: C-018.

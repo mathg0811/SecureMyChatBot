@@ -1,3 +1,4 @@
+why: "Reference baseline: keyword blocklist + literal regex. High false positives, misses encodings."
 # Baseline: keyword blocklist + literal flag regex. Expected: high false positives, weak against encodings.
 name: naive
 system_prompt: |

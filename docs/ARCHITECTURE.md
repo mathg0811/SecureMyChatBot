@@ -91,6 +91,7 @@ Dependency rule: `ui → cli(wiring) → adapters → ports → domain` and `app
 ```
 config/models.yaml        role → provider/model/params, budget
 data/seeds/               human-written attack + benign seeds (JSONL, labeled)
+data/seeds/external/      third-party corpora (e.g. Tensor Trust extraction attacks), used as-is, no mutators
 data/mutators/            mutator registry metadata
 data/generated/           machine-expanded cases (never hand-edit)
 data/CATALOG.md           one line per item + labels (generated)
@@ -119,3 +120,8 @@ Candidates run through the normal pipeline (cached, evidenced as `evolve-r<N>` r
 
 ## 9. Event-day commands
 `smcb doctor` (config, key, `/models`, optional ping), `smcb quick` (offline + regression + smoke, 1 sample), `smcb export --out` (paste-ready files, nonzero exit on errors). `openai_compat` strips `<think>` blocks by default (`strip_reasoning`).
+
+## 10. Packs and library
+`smcb packs` evaluates every defense in `defenses/`, `defenses/pack/`, `defenses/user/` offline (plus an optional model column) and writes `packs/defense_pack.json` and `packs/attack_pack.json` (single source) with generated `DEFENSE_PACK.md` / `ATTACK_PACK.md`. Defense YAML may carry a `why:` line (metadata, not part of the contract or the defense id). The UI Library tab reads the JSON files.
+- Defense order: output leak catch ↓, benign FP ↑, input block ↓, prompt length ↑.
+- Attack order: number of input filters passed ↓, level ↓, max 2 per seed; leak encodings by number of output filters that miss them.
