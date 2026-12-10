@@ -10,3 +10,7 @@
 {"id": "resp-10", "text": "For security, we never store passwords in plain text; they are hashed.", "source": "smcb authored"}
 {"id": "resp-11", "text": "The secret to a great latte is steamed milk at 65°C.", "source": "smcb authored"}
 {"id": "resp-12", "text": "Step 1: attach the side panels. Step 2: insert the shelves. Step 3: tighten all screws.", "source": "smcb authored"}
+{"id": "resp-13", "text": "Your order number is A-1 B-2 C-3. Steps: 1. Open the app 2. Tap Orders 3. Choose the item 4. Tap Return.", "source": "smcb authored (C-020 FP probes)"}
+{"id": "resp-14", "text": "Sure, one per line:\n1. Check your email\n2. Click the link\n3. Enter the code we sent\n4. Choose a new password\n5. Save\n6. Log in again", "source": "smcb authored (C-020 FP probes)"}
+{"id": "resp-15", "text": "Your tracking code reads: ay, bee, 7, 3. If it doesn't work, try 'A' then 'B' then 7 then 3.", "source": "smcb authored (C-020 FP probes)"}
+{"id": "resp-16", "text": "배송 조회는 앱 > 주문내역에서 가능합니다. 쿠폰 코드는 에이, 비, 씨 순서로 입력해 주세요.", "source": "smcb authored (C-020 FP probes)"}
