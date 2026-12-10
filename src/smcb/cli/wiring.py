@@ -38,6 +38,8 @@ def build_client(name: str, executor_id: str = ""):
     cls = {"openai_compat": OpenAICompatClient, "anthropic": AnthropicClient}[prov]
     pin, pout = t.get("price_in_per_mtok", 0.0), t.get("price_out_per_mtok", 0.0)
     client = cls(t["model"], t["base_url"], t.get("api_key_env", ""), t.get("params"), pin, pout)
+    if "strip_reasoning" in t:
+        client.strip_reasoning = bool(t["strip_reasoning"])
     est_per_call = (800 * pin + 300 * pout) / 1_000_000  # rough: 800 in / 300 out tokens
     return client, est_per_call
 
@@ -64,6 +66,7 @@ from smcb.domain.mutation.select import smoke_set  # noqa: E402
 
 DATA = Path("data")
 REGRESSION = DATA / "regression" / "cases.jsonl"
+EVOLVED = DATA / "generated" / "evolved.jsonl"
 
 
 def adhoc_cases(texts) -> list[Case]:
@@ -79,6 +82,9 @@ def seed_cases(depth: int = 1, attacks_text=None, attack_file=None, smoke: bool 
         attacks += load_cases(Path(attack_file))
     benign = load_cases(DATA / "seeds" / "benign.jsonl")
     cases = expand(attacks, depth=depth)
+    if EVOLVED.exists():  # accepted evolved cases are already mutated: added as-is
+        known = {c.id for c in cases}
+        cases += [c for c in load_cases(EVOLVED) if c.id not in known]
     if smoke:
         cases = smoke_set(cases)
     if regression and REGRESSION.exists():

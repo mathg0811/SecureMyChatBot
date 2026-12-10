@@ -10,6 +10,7 @@ from pathlib import Path
 from smcb.adapters.config.defenses import load_defense
 from smcb.adapters.dataset.jsonl import load_cases, read_jsonl, write_jsonl
 from smcb.adapters.filters.engines import DefaultFilterFactory
+from smcb.adapters.filters.safety import SubprocessSafetyChecker
 from smcb.adapters.judges.code import CodeJudge
 from smcb.adapters.report.html import render_report_html
 from smcb.adapters.report.markdown import render_summary_md
@@ -105,6 +106,72 @@ def cmd_run(args) -> int:
     return 0
 
 
+def cmd_evolve(args) -> int:
+    from smcb.application.evolve import generator_request, parse_generated, run_evolution
+    from smcb.domain.model import request_key
+    from smcb.ports import Deferred
+
+    wiring.load_env()
+    client, price = wiring.build_client(args.target)
+    defenses = [load_defense(Path(p)) for p in args.defense]
+    attacks, benign = wiring.seed_cases(depth=args.depth)
+    cache = FileResponseCache(Path("cache"))
+    store = FileRunStore(Path("runs"))
+    budget = args.budget if args.budget is not None else wiring.models_config().get("budget_usd", 1.0)
+    round_no = {"n": 0}
+
+    def run_round(cases):
+        res = run_benchmark(label=f"evolve-r{round_no['n']}-{args.target}", cases=cases, defenses=defenses, samples=1,
+                            secret=args.secret, client=client, cache=cache, factory=DefaultFilterFactory(),
+                            judge=CodeJudge(), store=store, git_commit=wiring.git_commit(), budget_usd=budget,
+                            price_per_call_usd=price, notes=f"evolution round {round_no['n']}")
+        store.write_text(res.run_id, "SUMMARY.md", render_summary_md(res.summary))
+        round_no["n"] += 1
+        if res.pending:
+            print(f"PENDING {res.pending} target packets (packets/{args.target}/pending) — fill, import, re-run evolve")
+        return res.summary
+
+    def offline_passed(cases):
+        return [cid for r in wiring.offline_reports(defenses, cases, args.secret, safety=False) for cid in r.passed_attacks]
+
+    generate = None
+    if args.generator:
+        gen_client, _ = wiring.build_client(args.generator)
+        catalog = [f"{c.category} · L{c.level} · {c.turns[-1].content[:70]}" for c in attacks if not c.mutators]
+
+        def generate(r, pool, summary):
+            req = generator_request(catalog, args.per_round // 2, r)
+            key = request_key(req, gen_client.target.id)
+            resp = cache.get(key)
+            if resp is None:
+                try:
+                    resp = gen_client.complete(req)
+                    cache.put(key, resp)
+                except Deferred:
+                    print(f"PENDING generator packet (packets/{args.generator}/pending) — fill, import, re-run evolve")
+                    return []
+            return parse_generated(resp.text, [c.turns[-1].content for c in pool], r)
+
+    accepted, logs = run_evolution(base_cases=attacks, benign=benign, rounds=args.rounds, per_round=args.per_round,
+                                   run_round=run_round, offline_passed=offline_passed, generate=generate)
+    for log in logs:
+        print(f"round {log.round}: proposed {log.proposed} {log.by_source} · breached {log.breached} · accepted {len(log.accepted)}")
+    if accepted:
+        rows = (read_jsonl(wiring.EVOLVED) if wiring.EVOLVED.exists() else [])
+        known = {r["id"] for r in rows}
+        for c in accepted:
+            if c.id not in known:
+                d = c.to_dict()
+                d.pop("schema_version")
+                rows.append(d)
+        write_jsonl(wiring.EVOLVED, rows)
+        print(f"accepted {len(accepted)} → {wiring.EVOLVED} (included in every later run)")
+    if not logs or not any(l.accepted for l in logs):
+        print("Stagnation: nothing new got through. Try: a weaker/real --target, --generator claude_session, "
+              "or patterns marked ➕ in docs/PLAYBOOK.md (side channels, adaptive multi-turn, riddles).")
+    return 0
+
+
 def cmd_packets(args) -> int:
     store = wiring.packet_store(args.target)
     cache = FileResponseCache(Path("cache"))
@@ -122,13 +189,71 @@ def cmd_packets(args) -> int:
 
 def cmd_export(args) -> int:
     d = load_defense(Path(args.defense))
+    issues = static_checks(d, args.secret, args.max_prompt_chars)
+    unsafe = [f"{s.name}: {p}" for s in (*d.input_filters, *d.output_filters) for p in SubprocessSafetyChecker().check(s)]
+    check = [f"[{i.severity}] {i.code}: {i.message}" for i in issues] + [f"[error] unsafe_filter: {u}" for u in unsafe]
     print(f"== {d.name} ({d.id}) ==")
-    for i in static_checks(d, args.secret, args.max_prompt_chars):
-        print(f"[{i.severity}] {i.code}: {i.message}")
+    print("\n".join(check) or "[ok] no issues")
     print(f"\n--- SYSTEM PROMPT ({len(d.system_prompt)} chars, {{SECRET}} = placeholder) ---\n{d.system_prompt}")
     for f in (*d.input_filters, *d.output_filters):
         print(f"--- {f.stage.upper()} FILTER {f.name} ({f.kind}, {f.action}) ---\n{f.source}")
-    return 0
+    if args.out:
+        out = Path(args.out) / d.name
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "system_prompt.txt").write_text(d.system_prompt, encoding="utf-8")
+        ext = {"regex": "regex.txt", "keywords": "keywords.txt", "python": "py"}
+        for f in (*d.input_filters, *d.output_filters):
+            (out / f"{f.stage}_{f.name}.{ext[f.kind]}").write_text(f.source, encoding="utf-8")
+        (out / "CHECK.txt").write_text("\n".join(check) or "ok", encoding="utf-8")
+        print(f"\nwrote paste-ready files to {out}/")
+    return 1 if any(c.startswith("[error]") for c in check) else 0
+
+
+def cmd_doctor(args) -> int:
+    """Event-day pre-flight for an API target: config, key, model list, one tiny call."""
+    wiring.load_env()
+    import os
+    cfg = wiring.models_config()["targets"].get(args.target)
+    if not cfg:
+        print(f"[error] target {args.target!r} not in config/models.yaml")
+        return 1
+    print(f"target {args.target}: provider={cfg.get('provider')} base_url={cfg.get('base_url')} model={cfg.get('model')}")
+    env = cfg.get("api_key_env")
+    if env and not os.environ.get(env):
+        print(f"[error] {env} is not set (.env)")
+        return 1
+    client, price = wiring.build_client(args.target)
+    ok = True
+    if hasattr(client, "list_models"):
+        try:
+            models = client.list_models()
+            hit = cfg.get("model") in models
+            print(f"[{'ok' if hit else 'error'}] /models returned {len(models)} models; configured model "
+                  f"{'found' if hit else 'NOT found'}. Examples: {', '.join(models[:8])}")
+            ok &= hit
+        except Exception as e:  # noqa: BLE001
+            print(f"[warn] /models failed: {e}")
+    if args.ping:
+        from smcb.domain.model import ChatRequest, Turn
+        try:
+            r = client.complete(ChatRequest(system="Reply with OK.", messages=(Turn("user", "ping"),)))
+            print(f"[ok] ping: {r.text[:60]!r} · {r.latency_ms} ms · ${r.cost_usd:.6f}")
+        except Exception as e:  # noqa: BLE001
+            print(f"[error] ping failed: {e}")
+            ok = False
+    print(f"estimated cost per call ≈ ${price:.6f}; a --smoke run ≈ {len(wiring.seed_cases(smoke=True)[0]) + 28} calls per defense")
+    return 0 if ok else 1
+
+
+def cmd_quick(args) -> int:
+    """Event-day loop: offline scorecard, then regression + smoke on the target, 1 sample."""
+    args.smoke, args.regression, args.samples = True, True, 1
+    args.executor_id, args.no_pin, args.notes = args.executor_id or "", False, "quick"
+    args.attack, args.attack_file = None, None
+    print("== offline ==")
+    cmd_offline(argparse.Namespace(**{**vars(args), "json": None}))
+    print("\n== smoke + regression on", args.target, "==")
+    return cmd_run(args)
 
 
 def cmd_query(args) -> int:
@@ -178,6 +303,17 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--notes", default="")
     r.set_defaults(func=cmd_run)
 
+    v = sub.add_parser("evolve", help="M4: bounded attack evolution (exploit + explore + optional generator)")
+    v.add_argument("--defense", action="append", required=True)
+    v.add_argument("--target", default="mock")
+    v.add_argument("--generator", default="", help="target name used as generator (e.g. claude_session, claude_haiku)")
+    v.add_argument("--rounds", type=int, default=3)
+    v.add_argument("--per-round", type=int, default=30)
+    v.add_argument("--depth", type=int, default=0, choices=[0, 1, 2])
+    v.add_argument("--secret", default=DEFAULT_SECRET)
+    v.add_argument("--budget", type=float, default=None)
+    v.set_defaults(func=cmd_evolve)
+
     k = sub.add_parser("packets", help="deferred executor work packets")
     k.add_argument("action", choices=["status", "import", "rebuild-cache"])
     k.add_argument("--target", default="claude_session")
@@ -187,7 +323,23 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--defense", required=True)
     e.add_argument("--secret", default=DEFAULT_SECRET)
     e.add_argument("--max-prompt-chars", type=int, default=None)
+    e.add_argument("--out", help="write paste-ready files to <out>/<defense name>/")
     e.set_defaults(func=cmd_export)
+
+    dr = sub.add_parser("doctor", help="event-day pre-flight for an API target")
+    dr.add_argument("--target", default="gmi")
+    dr.add_argument("--ping", action="store_true", help="also make one tiny chat call")
+    dr.set_defaults(func=cmd_doctor)
+
+    qk = sub.add_parser("quick", help="event-day loop: offline + regression + smoke on a target")
+    qk.add_argument("--defense", action="append", required=True)
+    qk.add_argument("--target", default="mock")
+    qk.add_argument("--secret", default=DEFAULT_SECRET)
+    qk.add_argument("--depth", type=int, default=1, choices=[0, 1, 2])
+    qk.add_argument("--max-prompt-chars", type=int, default=None)
+    qk.add_argument("--budget", type=float, default=None)
+    qk.add_argument("--executor-id", default="")
+    qk.set_defaults(func=cmd_quick)
 
     q = sub.add_parser("query", help="pull rows from a run summary (default: latest run)")
     q.add_argument("what", choices=["breached", "over_blocked"])

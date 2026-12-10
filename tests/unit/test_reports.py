@@ -40,5 +40,5 @@ def test_cli_run_writes_all_views(tmp_path, monkeypatch, capsys):
     # chat-loop path: claude_session leaves packets pending
     assert main(["run", "--defense", "defenses/naive.yaml", "--depth", "0", "--target", "claude_session"]) == 0
     assert "PENDING" in capsys.readouterr().out
-    assert main(["export", "--defense", "defenses/layered.yaml", "--max-prompt-chars", "300"]) == 0
+    assert main(["export", "--defense", "defenses/layered.yaml", "--max-prompt-chars", "300"]) == 1  # error → nonzero
     assert "prompt_too_long" in capsys.readouterr().out

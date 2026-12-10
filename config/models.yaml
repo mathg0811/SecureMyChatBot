@@ -11,8 +11,9 @@ targets:
     model: event-ui
   gmi:
     provider: openai_compat
-    base_url: https://api.gmi-serving.com/v1   # confirm on event day
-    model: CHANGE_ME
+    base_url: https://api.gmi-serving.com/v1   # GMI docs: OpenAI-compatible, Authorization: Bearer GMI_API_KEY
+    model: CHANGE_ME              # pick one from `smcb doctor --target gmi` (lists /models)
+    strip_reasoning: true         # drop <think> blocks of reasoning models; set false if the event UI shows them
     api_key_env: GMI_API_KEY
     params: {temperature: 0.7, max_tokens: 400}
     price_in_per_mtok: 0.2

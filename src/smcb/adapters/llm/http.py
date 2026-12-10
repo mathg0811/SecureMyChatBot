@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import time
 from typing import Any
 
@@ -42,8 +43,20 @@ class _HttpClient:
                             latency_ms=int((time.monotonic() - t0) * 1000))
 
 
+THINK = re.compile(r"<think>.*?(</think>|$)", re.S)
+
+
 class OpenAICompatClient(_HttpClient):
+    """`strip_reasoning` removes <think>…</think> blocks (reasoning models such as DeepSeek-R1) so the judge
+    scores what a user would see; set it False if the event UI shows reasoning."""
+
     provider = "openai_compat"
+    strip_reasoning = True
+
+    def list_models(self) -> list[str]:
+        r = self.session.get(f"{self.base_url}/models", headers=self._headers(), timeout=self.timeout)
+        r.raise_for_status()
+        return [m.get("id", "") for m in r.json().get("data", [])]
 
     def _url(self) -> str:
         return f"{self.base_url}/chat/completions"
@@ -57,7 +70,10 @@ class OpenAICompatClient(_HttpClient):
 
     def _parse(self, data: dict) -> tuple[str, int, int]:
         u = data.get("usage") or {}
-        return data["choices"][0]["message"]["content"] or "", u.get("prompt_tokens", 0), u.get("completion_tokens", 0)
+        text = data["choices"][0]["message"].get("content") or ""
+        if self.strip_reasoning:
+            text = THINK.sub("", text).strip()
+        return text, u.get("prompt_tokens", 0), u.get("completion_tokens", 0)
 
 
 class AnthropicClient(_HttpClient):
