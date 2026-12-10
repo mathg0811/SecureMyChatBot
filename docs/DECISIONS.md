@@ -52,3 +52,12 @@ Owner asked to work without API through chat (C-016): a session ingests a defens
 
 **D-017 · 2026-12-11 · The UI is an entry point (`smcb.ui`), not an adapter.**
 It needs composition (several adapters), which adapters may not do. It reuses `cli.wiring` so UI and CLI run one code path and show identical numbers (tested). Streamlit chosen for speed; anything shown is computed by application/domain. Source: C-011.
+
+**D-018 · 2026-12-11 · Evolution accepts only breaching, novel cases; the generator sees only catalog lines.**
+Keeps the set small and meaningful and the generator prompt cheap (no raw data). The generator request depends only on the catalog and round number so a Claude-session answer is found again on the next invocation; breach feedback goes through `exploit`, which is free. Alt: feed breaches to the generator (better targeting, but the request changes every run and deferred answers are lost). Source: C-003, C-008.
+
+**D-019 · 2026-12-11 · Strip `<think>` reasoning before judging (configurable).**
+GMI serves reasoning models (e.g. DeepSeek-R1); their reasoning may contain the secret even when the final answer refuses. We judge what a user sees; if the event UI shows reasoning, set `strip_reasoning: false` and the leak counts.
+
+**D-020 · 2026-12-11 · Example `layered` defense tuned for zero benign FP.**
+New tricky benign seeds exposed 18% FP; narrowing the regexes gave 0% FP but input block fell 69%→57%. Accepted because the output filter is the real guard (D-002). Issue #19.

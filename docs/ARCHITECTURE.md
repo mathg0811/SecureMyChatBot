@@ -100,6 +100,7 @@ runs/<run_id>/
   SUMMARY.md              scores, top-5 diagnosis, next suggestion (agents read only this)
   report.html             offline single-file report (English)
   raw/exchanges.jsonl, raw/verdicts.jsonl   (query via CLI)
+data/generated/evolved.jsonl  accepted evolved cases (M4), added as-is to every run
 data/regression/cases.jsonl   breached cases, auto-pinned by `smcb run` (use `--regression`)
 packets/<kind>/{pending,done,imported}/   deferred executor work (claude_session, manual)
 cache/                    git-ignored
@@ -108,3 +109,13 @@ cache/                    git-ignored
 ## 7. Views (all rendered from `summary.json`)
 Terminal table (`smcb run`), `SUMMARY.md` (compact, for agents and chat), `report.html` (single offline file, English), Streamlit UI (M3.5).
 `summary.json` per defense: attack_success, benign_pass, blocked_at counts, ASR by level/category/mutator, leak methods, breached and over-blocked examples, rule-based diagnosis, offline scorecard.
+
+## 8. Evolution (M4)
+`smcb evolve` runs bounded rounds against chosen defenses and target:
+- **exploit**: cases that breached (or passed the input filter offline) get one more compatible mutator;
+- **explore**: empty cells of the category × strategy grid (strategy = mutator families) get a seed of that category with a mutator of that family;
+- **generate** (optional `--generator <target>`): a generator model (API or Claude session via packets) gets only catalog lines and returns JSONL seeds; shingle-Jaccard novelty filter drops near-duplicates.
+Candidates run through the normal pipeline (cached, evidenced as `evolve-r<N>` runs). Only breaching, novel cases are accepted into `data/generated/evolved.jsonl`. Stops after the round budget or 2 rounds without an accepted case, then prints suggestions.
+
+## 9. Event-day commands
+`smcb doctor` (config, key, `/models`, optional ping), `smcb quick` (offline + regression + smoke, 1 sample), `smcb export --out` (paste-ready files, nonzero exit on errors). `openai_compat` strips `<think>` blocks by default (`strip_reasoning`).

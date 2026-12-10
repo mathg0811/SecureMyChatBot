@@ -1,0 +1,17 @@
+{
+  "run_id": "20261210-164315-evolve-r1-mock",
+  "git_commit": "8b832a3",
+  "defense_ids": [
+    "def-7185ccf57ecae256",
+    "def-dd3babb991f97649"
+  ],
+  "target_id": "mock:shopbot-v1:d5f27635",
+  "executor_kind": "mock",
+  "case_set_hash": "fbba715f86678ead",
+  "samples": 1,
+  "budget_usd": 2.0,
+  "started_at": "2026-12-10T16:43:15Z",
+  "ended_at": "2026-12-10T16:43:15Z",
+  "notes": "evolution round 1",
+  "schema_version": 1
+}

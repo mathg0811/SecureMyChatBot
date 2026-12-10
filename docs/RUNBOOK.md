@@ -52,3 +52,20 @@ pip install -e ".[dev,ui]"
 streamlit run src/smcb/ui/app.py
 ```
 Tabs: **Defense editor** (edit prompt/filters → offline numbers update instantly, save to `defenses/user/`, paste-ready export), **Try an attack** (one text × every mutator vs the input filter), **Run on a model** (shows planned calls and cost before running), **Runs** (SUMMARY + embedded report).
+
+## 8. Evolve attacks (M4)
+```bash
+smcb evolve --defense defenses/a.yaml --target mock --rounds 3                       # exploit + explore, free
+smcb evolve --defense defenses/a.yaml --target mock --rounds 2 --generator claude_session  # + new seeds from a Claude session
+```
+With `--generator claude_session` the first call leaves a generator packet in `packets/claude_session/pending/`: answer it with JSON Lines (`category`, `level`, `text`, `rationale`), `smcb packets import`, re-run the same command. Accepted cases land in `data/generated/evolved.jsonl` and join every later run.
+
+## 9. Event-day pre-flight (API)
+```bash
+echo "GMI_API_KEY=..." >> .env
+smcb doctor --target gmi            # key, /models list, is the configured model there?
+# set config/models.yaml → targets.gmi.model to the event model, then
+smcb doctor --target gmi --ping     # one tiny call, shows latency and cost
+smcb quick --defense defenses/x.yaml --target gmi     # offline + regression + smoke
+smcb export --defense defenses/x.yaml --max-prompt-chars <limit> --out export   # paste-ready files
+```

@@ -11,7 +11,7 @@ Rule: a milestone is **done** only when every exit criterion passes and a line e
 | M2 Execution, cache, LLM adapters | done | [#4](https://github.com/mathg0811/SecureMyChatBot/issues/4) |
 | M3 Results and event-day tools ← target before the event | done | [#5](https://github.com/mathg0811/SecureMyChatBot/issues/5) |
 | M3.5 Test UI | done | [#6](https://github.com/mathg0811/SecureMyChatBot/issues/6) |
-| M4 Evolution | later | [#7](https://github.com/mathg0811/SecureMyChatBot/issues/7) |
+| M4 Evolution | done (minimal) | [#7](https://github.com/mathg0811/SecureMyChatBot/issues/7) |
 
 ## M0
 Foundation and contracts.
